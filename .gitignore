@@ -1,0 +1,22 @@
+# Binaries
+bin/
+dist/
+*.exe
+opsguardian-api
+remediation-worker
+
+# Test / coverage
+coverage.out
+*.test
+
+# Vendor
+vendor/
+
+# Local env (never commit secrets)
+.env
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+*.log

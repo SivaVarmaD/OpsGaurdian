@@ -1,0 +1,58 @@
+api:
+  replicaCount: 2
+
+  image:
+    repository: sivavarmad/opsguardian-api
+    tag: latest
+    pullPolicy: IfNotPresent
+
+  service:
+    type: ClusterIP
+    port: 8080
+
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 70
+
+worker:
+  replicaCount: 1
+
+  image:
+    repository: sivavarmad/opsguardian-worker
+    tag: latest
+    pullPolicy: IfNotPresent
+
+database:
+  url: postgres://postgres:postgres@postgres:5432/opsguardian?sslmode=disable
+
+redis:
+  host: redis
+  port: 6379
+  password: ""
+
+notifications:
+  slackWebhookUrl: ""
+
+llm:
+  apiKey: ""
+  baseUrl: https://api.openai.com/v1
+  model: gpt-4o-mini
+
+policy:
+  allowedServices: ""
+  blockedServices: ""
+  allowedSeverities: "critical,high,medium"
+  requireApproval: false
+  maintenanceMode: false
+
+kubernetes:
+  namespace: default
+
+ingress:
+  enabled: false
+  className: nginx
+  host: opsguardian.example.com
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"

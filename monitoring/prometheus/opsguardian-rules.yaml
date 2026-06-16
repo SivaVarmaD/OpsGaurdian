@@ -1,0 +1,62 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+
+metadata:
+  name: opsguardian-rules
+
+spec:
+  groups:
+    - name: opsguardian.rules
+
+      rules:
+
+        - alert: OpsGuardianAPIUnavailable
+
+          expr: up{job="opsguardian-api"} == 0
+
+          for: 2m
+
+          labels:
+            severity: critical
+
+          annotations:
+            summary: "OpsGuardian API is unavailable"
+
+        - alert: RemediationWorkerDown
+
+          expr: up{job="opsguardian-worker"} == 0
+
+          for: 2m
+
+          labels:
+            severity: critical
+
+          annotations:
+            summary: "Remediation worker is unavailable"
+
+        - alert: HighRemediationFailureRate
+
+          expr: |
+            rate(opsguardian_remediation_failures_total[5m])
+            > 0.05
+
+          for: 5m
+
+          labels:
+            severity: warning
+
+          annotations:
+            summary: "High remediation failure rate detected"
+
+        - alert: DeadLetterQueueGrowth
+
+          expr: |
+            opsguardian_dead_letter_total > 10
+
+          for: 10m
+
+          labels:
+            severity: warning
+
+          annotations:
+            summary: "Dead letter queue size exceeded threshold"

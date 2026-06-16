@@ -1,0 +1,17 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+
+metadata:
+  name: opsguardian-worker
+
+spec:
+  selector:
+    matchLabels:
+      app: opsguardian-worker
+
+  endpoints:
+    - port: metrics
+
+      path: /metrics
+
+      interval: 30s

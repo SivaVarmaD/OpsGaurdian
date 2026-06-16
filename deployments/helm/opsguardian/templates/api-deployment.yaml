@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: {{ include "opsguardian.fullname" . }}-api
+  labels:
+    app: opsguardian-api
+
+spec:
+  replicas: {{ .Values.api.replicaCount }}
+
+  selector:
+    matchLabels:
+      app: opsguardian-api
+
+  template:
+    metadata:
+      labels:
+        app: opsguardian-api
+
+    spec:
+      serviceAccountName: {{ include "opsguardian.fullname" . }}
+
+      containers:
+        - name: api
+
+          image: "{{ .Values.api.image.repository }}:{{ .Values.api.image.tag }}"
+
+          imagePullPolicy: {{ .Values.api.image.pullPolicy }}
+
+          ports:
+            - containerPort: 8080
+              name: http
+
+          envFrom:
+            - configMapRef:
+                name: {{ include "opsguardian.fullname" . }}-config
+
+            - secretRef:
+                name: {{ include "opsguardian.fullname" . }}-secret
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"

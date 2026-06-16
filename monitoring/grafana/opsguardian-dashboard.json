@@ -1,0 +1,41 @@
+{
+  "title": "OpsGuardian Overview",
+  "panels": [
+    {
+      "title": "Incident Creation Rate",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "rate(opsguardian_incidents_created_total[5m])"
+        }
+      ]
+    },
+    {
+      "title": "Remediation Success Rate",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "rate(opsguardian_remediation_success_total[5m])"
+        }
+      ]
+    },
+    {
+      "title": "Remediation Failure Rate",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "rate(opsguardian_remediation_failures_total[5m])"
+        }
+      ]
+    },
+    {
+      "title": "Dead Letter Queue Size",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "opsguardian_dead_letter_total"
+        }
+      ]
+    }
+  ]
+}

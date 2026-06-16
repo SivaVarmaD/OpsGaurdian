@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: {{ include "opsguardian.fullname" . }}-worker
+  labels:
+    app: opsguardian-worker
+
+spec:
+  replicas: {{ .Values.worker.replicaCount }}
+
+  selector:
+    matchLabels:
+      app: opsguardian-worker
+
+  template:
+    metadata:
+      labels:
+        app: opsguardian-worker
+
+    spec:
+      serviceAccountName: {{ include "opsguardian.fullname" . }}
+
+      containers:
+        - name: worker
+
+          image: "{{ .Values.worker.image.repository }}:{{ .Values.worker.image.tag }}"
+
+          imagePullPolicy: {{ .Values.worker.image.pullPolicy }}
+
+          envFrom:
+            - configMapRef:
+                name: {{ include "opsguardian.fullname" . }}-config
+
+            - secretRef:
+                name: {{ include "opsguardian.fullname" . }}-secret
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"

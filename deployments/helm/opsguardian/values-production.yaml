@@ -1,0 +1,21 @@
+api:
+  replicaCount: 3
+
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+
+worker:
+  replicaCount: 2
+
+ingress:
+  enabled: true
+  host: opsguardian.company.internal
+
+policy:
+  requireApproval: true
+
+notifications:
+  slackWebhookUrl: ""

@@ -1,0 +1,16 @@
+apiVersion: v2
+name: opsguardian
+description: Self-Healing SRE Platform
+type: application
+
+version: 0.1.0
+appVersion: "0.1.0"
+
+keywords:
+  - sre
+  - kubernetes
+  - observability
+  - self-healing
+
+maintainers:
+  - name: Siva Varma

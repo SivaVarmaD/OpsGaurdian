@@ -1,0 +1,85 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: opsguardian-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: opsguardian
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: opsguardian-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: opsguardian-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: "8080"
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/opsguardian?sslmode=disable
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      ENVIRONMENT: docker
+      # Seeds a handful of sample incidents so the dashboard is populated on first launch.
+      SEED_DEMO_DATA: "true"
+      # Optional: paste an OpenAI-compatible key to enable AI runbook generation.
+      LLM_API_KEY: "${LLM_API_KEY:-}"
+      LLM_BASE_URL: "${LLM_BASE_URL:-https://api.openai.com/v1}"
+      LLM_MODEL: "${LLM_MODEL:-gpt-4o-mini}"
+      SLACK_WEBHOOK_URL: "${SLACK_WEBHOOK_URL:-}"
+    ports:
+      - "8080:8080"
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    container_name: opsguardian-worker
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/opsguardian?sslmode=disable
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      ENVIRONMENT: docker
+      # No Kubernetes cluster in the demo, so run remediations in safe dry-run mode.
+      REMEDIATION_DRY_RUN: "true"
+      POLICY_ALLOWED_SEVERITIES: "critical,high,medium"
+      SLACK_WEBHOOK_URL: "${SLACK_WEBHOOK_URL:-}"
+    ports:
+      - "9090:9090"
+
+volumes:
+  postgres_data:

@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: ConfigMap
+
+metadata:
+  name: {{ include "opsguardian.fullname" . }}-config
+
+data:
+  SERVER_PORT: "8080"
+
+  REDIS_HOST: {{ .Values.redis.host | quote }}
+
+  REDIS_PORT: {{ .Values.redis.port | quote }}
+
+  POLICY_ALLOWED_SERVICES: {{ .Values.policy.allowedServices | quote }}
+
+  POLICY_BLOCKED_SERVICES: {{ .Values.policy.blockedServices | quote }}
+
+  POLICY_ALLOWED_SEVERITIES: {{ .Values.policy.allowedSeverities | quote }}
+
+  POLICY_REQUIRE_APPROVAL: {{ .Values.policy.requireApproval | quote }}
+
+  POLICY_MAINTENANCE_MODE: {{ .Values.policy.maintenanceMode | quote }}
+
+  KUBERNETES_NAMESPACE: {{ .Values.kubernetes.namespace | quote }}
+
+  LLM_BASE_URL: {{ .Values.llm.baseUrl | quote }}
+
+  LLM_MODEL: {{ .Values.llm.model | quote }}

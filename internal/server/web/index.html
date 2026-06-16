@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OpsGuardian — Self-Healing SRE Platform</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2338bdf8' d='M16 2 4 7v8c0 7 5 12 12 15 7-3 12-8 12-15V7L16 2Z'/%3E%3Cpath fill='%230b1220' d='m14 19-3-3-2 2 5 5 9-9-2-2-7 7Z'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #0b1220;
+    --bg-elev: #111a2e;
+    --bg-card: #131d33;
+    --border: #20304f;
+    --text: #e6edf6;
+    --muted: #8aa0bd;
+    --brand: #38bdf8;
+    --brand-2: #6366f1;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --shadow: 0 10px 30px rgba(0,0,0,.35);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(1200px 600px at 80% -10%, #15233f 0%, var(--bg) 55%) fixed;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--brand); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 22px 60px; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap; margin-bottom: 26px;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .logo {
+    width: 46px; height: 46px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--brand), var(--brand-2));
+    display: grid; place-items: center; box-shadow: var(--shadow);
+  }
+  .logo svg { width: 26px; height: 26px; }
+  .brand h1 { font-size: 20px; margin: 0; letter-spacing: .2px; }
+  .brand p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+
+  .status-pills { display: flex; gap: 10px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    padding: 8px 13px; border-radius: 999px; font-size: 13px; color: var(--muted);
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+  .dot.up { background: var(--green); box-shadow: 0 0 0 4px rgba(52,211,153,.15); }
+  .dot.down { background: var(--red); box-shadow: 0 0 0 4px rgba(248,113,113,.15); }
+  .pill b { color: var(--text); font-weight: 600; }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .kpi {
+    background: linear-gradient(180deg, var(--bg-card), var(--bg-elev));
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 18px 16px; box-shadow: var(--shadow);
+  }
+  .kpi .label { color: var(--muted); font-size: 12.5px; text-transform: uppercase; letter-spacing: .6px; }
+  .kpi .value { font-size: 30px; font-weight: 700; margin-top: 8px; }
+  .kpi .sub { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+  .kpi.brand .value { color: var(--brand); }
+  .kpi.red .value { color: var(--red); }
+  .kpi.green .value { color: var(--green); }
+
+  .grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 18px; align-items: start; }
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden;
+  }
+  .card h2 {
+    font-size: 15px; margin: 0; padding: 16px 18px;
+    border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;
+  }
+  .card h2 .count { color: var(--muted); font-weight: 500; font-size: 13px; }
+  .card .body { padding: 6px 0; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 11px 18px; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  tbody tr { border-top: 1px solid var(--border); }
+  tbody tr:hover { background: rgba(56,189,248,.05); }
+  .svc { font-family: "SF Mono", ui-monospace, Menlo, monospace; color: var(--text); }
+  .muted { color: var(--muted); }
+
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; text-transform: capitalize; }
+  .sev-critical { background: rgba(248,113,113,.16); color: var(--red); }
+  .sev-high { background: rgba(251,191,36,.16); color: var(--amber); }
+  .sev-medium { background: rgba(56,189,248,.16); color: var(--brand); }
+  .sev-low, .sev-default { background: rgba(138,160,189,.16); color: var(--muted); }
+  .st-success { background: rgba(52,211,153,.16); color: var(--green); }
+  .st-failed { background: rgba(248,113,113,.16); color: var(--red); }
+  .st-blocked { background: rgba(251,191,36,.16); color: var(--amber); }
+  .st-approval_pending { background: rgba(99,102,241,.18); color: #a5b4fc; }
+  .st-open { background: rgba(56,189,248,.16); color: var(--brand); }
+
+  form { padding: 16px 18px 20px; display: grid; gap: 12px; }
+  label { font-size: 12.5px; color: var(--muted); display: block; margin-bottom: 6px; }
+  input, select, textarea {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 10px 12px; font-size: 14px; font-family: inherit;
+  }
+  textarea { resize: vertical; min-height: 64px; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--brand); }
+  button {
+    background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #06101f;
+    font-weight: 700; border: 0; border-radius: 10px; padding: 11px 14px; font-size: 14px;
+    cursor: pointer; transition: transform .05s ease, filter .2s ease;
+  }
+  button:hover { filter: brightness(1.07); }
+  button:active { transform: translateY(1px); }
+  .form-msg { font-size: 13px; min-height: 18px; }
+  .form-msg.ok { color: var(--green); }
+  .form-msg.err { color: var(--red); }
+
+  .feed { padding: 6px 0 10px; max-height: 360px; overflow-y: auto; }
+  .feed-item { display: flex; gap: 12px; padding: 11px 18px; border-top: 1px solid var(--border); }
+  .feed-item:first-child { border-top: 0; }
+  .feed-icon { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: 0 0 auto; font-size: 15px; }
+  .feed-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .feed-title { font-size: 13.5px; }
+
+  .empty { padding: 26px 18px; text-align: center; color: var(--muted); font-size: 13.5px; }
+  footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; text-align: center; }
+  .refresh { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
+
+  @media (max-width: 900px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 32 32"><path fill="#06101f" d="M16 3 5 7.5v7C5 21 9.6 25.6 16 28c6.4-2.4 11-7 11-13.5v-7L16 3Z"/><path fill="#e6edf6" d="m14.4 19.2-3.1-3.1-2 2 5.1 5.1 9.2-9.2-2-2-7.2 7.2Z"/></svg>
+      </div>
+      <div>
+        <h1>OpsGuardian <span style="color:var(--muted);font-weight:500;font-size:14px;">Lite</span></h1>
+        <p>Self-Healing SRE Platform — live operations dashboard</p>
+      </div>
+    </div>
+    <div class="status-pills" id="statusPills">
+      <span class="pill"><span class="dot" id="dot-api"></span> API <b id="v-api">…</b></span>
+      <span class="pill"><span class="dot" id="dot-db"></span> Postgres</span>
+      <span class="pill"><span class="dot" id="dot-redis"></span> Redis</span>
+      <span class="pill"><span class="dot up"></span> v<b id="v-version">…</b></span>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi brand"><div class="label">Total Incidents</div><div class="value" id="k-total">0</div><div class="sub" id="k-open">0 open</div></div>
+    <div class="kpi red"><div class="label">Critical</div><div class="value" id="k-critical">0</div><div class="sub">highest severity</div></div>
+    <div class="kpi green"><div class="label">Remediations</div><div class="value" id="k-remediations">0</div><div class="sub" id="k-success">0 succeeded</div></div>
+    <div class="kpi"><div class="label">System Health</div><div class="value" id="k-health">—</div><div class="sub">api · db · redis</div></div>
+  </section>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Incidents <span class="count" id="inc-count">—</span></h2>
+      <div class="body">
+        <table>
+          <thead>
+            <tr><th>Severity</th><th>Title</th><th>Service</th><th>Status</th><th>Created</th></tr>
+          </thead>
+          <tbody id="incidents-body">
+            <tr><td colspan="5" class="empty">Loading incidents…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div style="display:grid; gap:18px;">
+      <div class="card">
+        <h2>Report an Incident</h2>
+        <form id="incident-form">
+          <div>
+            <label for="f-title">Title</label>
+            <input id="f-title" required placeholder="High latency on checkout" />
+          </div>
+          <div>
+            <label for="f-service">Service</label>
+            <input id="f-service" required placeholder="payments" />
+          </div>
+          <div>
+            <label for="f-severity">Severity</label>
+            <select id="f-severity">
+              <option value="critical">critical</option>
+              <option value="high">high</option>
+              <option value="medium" selected>medium</option>
+              <option value="low">low</option>
+            </select>
+          </div>
+          <div>
+            <label for="f-desc">Description</label>
+            <textarea id="f-desc" placeholder="Error rate exceeded threshold for 5 minutes"></textarea>
+          </div>
+          <button type="submit">Create Incident</button>
+          <div class="form-msg" id="form-msg"></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Self-Healing Activity <span class="count" id="rem-count">—</span></h2>
+        <div class="feed" id="rem-feed">
+          <div class="empty">No remediation activity yet.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="refresh"><span class="dot up"></span> Auto-refreshing every 5s · <span id="last-updated">—</span></div>
+  </footer>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const sevClass = (s) => "sev-" + (["critical","high","medium","low"].includes((s||"").toLowerCase()) ? s.toLowerCase() : "default");
+  const stClass = (s) => "st-" + ((s||"open").toLowerCase());
+  const esc = (s) => (s == null ? "" : String(s)).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  function timeAgo(ts) {
+    if (!ts) return "—";
+    const d = new Date(ts);
+    if (isNaN(d)) return "—";
+    const s = Math.floor((Date.now() - d.getTime()) / 1000);
+    if (s < 0) return "just now";
+    if (s < 60) return s + "s ago";
+    if (s < 3600) return Math.floor(s/60) + "m ago";
+    if (s < 86400) return Math.floor(s/3600) + "h ago";
+    return Math.floor(s/86400) + "d ago";
+  }
+
+  async function getJSON(url) {
+    const r = await fetch(url, { headers: { "Accept": "application/json" } });
+    if (!r.ok) throw new Error(url + " -> " + r.status);
+    return r.json();
+  }
+
+  function setDot(id, up) {
+    const el = $(id);
+    el.className = "dot " + (up ? "up" : "down");
+  }
+
+  async function refreshStatus() {
+    let apiUp = false, dbUp = false, redisUp = false;
+    try { await getJSON("/health"); apiUp = true; } catch (e) {}
+    setDot("dot-api", apiUp);
+    $("v-api").textContent = apiUp ? "up" : "down";
+    try {
+      const dep = await getJSON("/dependencies");
+      dbUp = dep.database === "up"; redisUp = dep.redis === "up";
+    } catch (e) {}
+    setDot("dot-db", dbUp); setDot("dot-redis", redisUp);
+    const healthy = [apiUp, dbUp, redisUp].filter(Boolean).length;
+    $("k-health").textContent = healthy + "/3";
+    $("k-health").style.color = healthy === 3 ? "var(--green)" : (healthy === 0 ? "var(--red)" : "var(--amber)");
+    try { const v = await getJSON("/version"); $("v-version").textContent = v.version || "?"; } catch (e) {}
+  }
+
+  async function refreshIncidents() {
+    try {
+      const list = await getJSON("/api/v1/incidents");
+      const items = Array.isArray(list) ? list : [];
+      $("inc-count").textContent = items.length + " total";
+      $("k-total").textContent = items.length;
+      $("k-open").textContent = items.filter(i => (i.status||"") === "open").length + " open";
+      $("k-critical").textContent = items.filter(i => (i.severity||"").toLowerCase() === "critical").length;
+      const body = $("incidents-body");
+      if (!items.length) {
+        body.innerHTML = '<tr><td colspan="5" class="empty">No incidents yet. Create one to see the pipeline in action.</td></tr>';
+        return;
+      }
+      body.innerHTML = items.slice(0, 12).map(i => `
+        <tr>
+          <td><span class="badge ${sevClass(i.severity)}">${esc(i.severity)}</span></td>
+          <td>${esc(i.title)}</td>
+          <td class="svc">${esc(i.service_name)}</td>
+          <td><span class="badge ${stClass(i.status)}">${esc(i.status)}</span></td>
+          <td class="muted">${timeAgo(i.created_at)}</td>
+        </tr>`).join("");
+    } catch (e) {
+      $("incidents-body").innerHTML = '<tr><td colspan="5" class="empty">Could not load incidents.</td></tr>';
+    }
+  }
+
+  const icons = { success: "✅", failed: "❌", blocked: "⛔", approval_pending: "⏳" };
+  const iconBg = { success: "rgba(52,211,153,.16)", failed: "rgba(248,113,113,.16)", blocked: "rgba(251,191,36,.16)", approval_pending: "rgba(99,102,241,.18)" };
+
+  async function refreshRemediations() {
+    try {
+      const list = await getJSON("/api/v1/remediations");
+      const items = Array.isArray(list) ? list : [];
+      $("rem-count").textContent = items.length;
+      $("k-remediations").textContent = items.length;
+      $("k-success").textContent = items.filter(r => r.status === "success").length + " succeeded";
+      const feed = $("rem-feed");
+      if (!items.length) {
+        feed.innerHTML = '<div class="empty">No remediation activity yet.</div>';
+        return;
+      }
+      feed.innerHTML = items.slice(0, 20).map(r => `
+        <div class="feed-item">
+          <div class="feed-icon" style="background:${iconBg[r.status] || 'rgba(138,160,189,.16)'}">${icons[r.status] || "•"}</div>
+          <div>
+            <div class="feed-title"><span class="svc">${esc(r.service)}</span> · ${esc(r.action)}</div>
+            <div class="feed-meta">${esc(r.status)} · ${esc(r.message)} · ${timeAgo(r.created_at)}</div>
+          </div>
+        </div>`).join("");
+    } catch (e) {
+      $("rem-feed").innerHTML = '<div class="empty">Could not load remediation activity.</div>';
+    }
+  }
+
+  async function refreshAll() {
+    await Promise.all([refreshStatus(), refreshIncidents(), refreshRemediations()]);
+    $("last-updated").textContent = "updated " + new Date().toLocaleTimeString();
+  }
+
+  $("incident-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = $("form-msg");
+    msg.className = "form-msg"; msg.textContent = "Submitting…";
+    const payload = {
+      title: $("f-title").value.trim(),
+      service_name: $("f-service").value.trim(),
+      severity: $("f-severity").value,
+      description: $("f-desc").value.trim()
+    };
+    try {
+      const r = await fetch("/api/v1/incidents", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (r.status !== 201) {
+        const t = await r.text();
+        throw new Error(t || ("status " + r.status));
+      }
+      msg.className = "form-msg ok"; msg.textContent = "Incident created ✓";
+      $("incident-form").reset();
+      $("f-severity").value = "medium";
+      refreshAll();
+    } catch (err) {
+      msg.className = "form-msg err"; msg.textContent = "Failed: " + err.message;
+    }
+  });
+
+  refreshAll();
+  setInterval(refreshAll, 5000);
+</script>
+</body>
+</html>

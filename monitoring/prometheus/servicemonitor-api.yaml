@@ -1,0 +1,17 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+
+metadata:
+  name: opsguardian-api
+
+spec:
+  selector:
+    matchLabels:
+      app: opsguardian-api
+
+  endpoints:
+    - port: http
+
+      path: /metrics
+
+      interval: 30s
